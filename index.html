@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>그룹명 드롭 (비공식 팬메이드)</title>
+<style>
+:root{color-scheme:dark;--bg:#12082a;--bg2:#2a0f4d;--pink:#ff4fb8;--cyan:#4ff0ff;--text:#fff;--mute:#b9a8d9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 0,var(--bg2),var(--bg) 70%);color:var(--text);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;justify-content:center}
+#app{width:100%;max-width:520px;height:100%;display:flex;flex-direction:column;padding:10px}
+#hud{display:flex;justify-content:space-between;align-items:center;font-weight:700;padding:4px 6px}
+#hud .l{color:var(--pink);letter-spacing:2px}
+#stage{position:relative;flex:1;overflow:hidden;border:2px solid var(--pink);border-radius:14px;box-shadow:0 0 18px #ff4fb860 inset,0 0 14px #ff4fb840;background:linear-gradient(#0000,#4ff0ff12)}
+#stage.fever{border-color:var(--cyan);box-shadow:0 0 28px #4ff0ff80 inset}
+.card{position:absolute;padding:6px 12px;border-radius:999px;background:#ffffff14;border:2px solid var(--cyan);color:var(--text);font-weight:800;font-size:18px;white-space:nowrap;text-shadow:0 0 8px var(--cyan);box-shadow:0 0 10px #4ff0ff60}
+.card small{color:var(--pink);margin-left:6px;font-size:12px}
+.card.pop{animation:pop .3s forwards}
+@keyframes pop{to{transform:scale(1.6);opacity:0}}
+#floor{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--pink);box-shadow:0 0 12px var(--pink)}
+#msg{position:absolute;top:8px;width:100%;text-align:center;color:var(--cyan);font-weight:800;pointer-events:none;min-height:1.4em}
+#bar{display:flex;gap:8px;margin-top:10px}
+#inp{flex:1;font-size:18px;padding:12px;border-radius:12px;border:2px solid var(--cyan);background:#0008;color:var(--text);outline:none}
+#inp.bad{animation:sh .25s;border-color:#f55}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+button{font:inherit;font-weight:800;padding:12px 18px;border:0;border-radius:12px;background:var(--pink);color:#fff;cursor:pointer}
+#ov{position:absolute;inset:0;background:#12082ae6;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:20px}
+#ov h1{margin:0;font-size:30px;color:var(--pink);text-shadow:0 0 14px var(--pink)}
+#ov p{margin:0;color:var(--mute);line-height:1.5;font-size:14px}
+.note{font-size:11px!important}
+.dbtns{display:flex;gap:8px}
+.dbtns button:nth-child(2){background:#7a5cff}.dbtns button:nth-child(3){background:#e0245e}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud"><span class="l" id="lives"></span><span id="score">0</span><span id="combo"></span></div>
+  <div id="stage"><div id="msg"></div><div id="floor"></div>
+    <div id="ov"><h1>🎤 그룹명 드롭</h1>
+      <p>떨어지는 그룹명을 보고<br><b>그 그룹 멤버의 활동명</b>을 입력 후 Enter!<br>바닥에 닿으면 ♥ 감소 · 같은 그룹은 이미 쓴 멤버 재사용 불가<br>5콤보마다 피버타임(느려지고 점수 2배)</p>
+      <div class="dbtns"><button data-d="0">쉬움</button><button data-d="1">보통</button><button data-d="2">어려움</button></div>
+      <p class="note">비공식 팬메이드 게임입니다. 멤버 정보는 샘플이며 실제와 다를 수 있습니다.</p></div>
+  </div>
+  <div id="bar"><input id="inp" autocomplete="off" autocapitalize="off" placeholder="멤버 활동명 입력 (한글/영문)" disabled><button id="go">입력</button></div>
+</div>
+<script>
+// "한글/영문별칭" 형식 · 샘플 데이터(검수 필요)
+const G=[
+["아이브",["ive"],"안유진/yujin","가을/gaeul","레이/rei","장원영/wonyoung","리즈/liz","이서/leeseo"],
+["에스파",["aespa"],"카리나/karina","윈터/winter","지젤/giselle","닝닝/ningning"],
+["블랙핑크",["blackpink"],"지수/jisoo","제니/jennie","로제/rose","리사/lisa"],
+["트와이스",["twice"],"나연/nayeon","정연/jeongyeon","모모/momo","사나/sana","지효/jihyo","미나/mina","다현/dahyun","채영/chaeyoung","쯔위/tzuyu"],
+["레드벨벳",["redvelvet"],"아이린/irene","슬기/seulgi","웬디/wendy","조이/joy","예리/yeri"],
+["르세라핌",["lesserafim"],"사쿠라/sakura","김채원/kimchaewon","허윤진/huhyunjin","카즈하/kazuha","홍은채/hongeunchae"],
+["(여자)아이들",["gidle","아이들"],"미연/miyeon","민니/minnie","소연/soyeon","우기/yuqi","슈화/shuhua"],
+["있지",["itzy"],"예지/yeji","리아/lia","류진/ryujin","채령/chaeryeong","유나/yuna"],
+["마마무",["mamamoo"],"솔라/solar","문별/moonbyul","휘인/wheein","화사/hwasa"],
+["소녀시대",["snsd","girlsgeneration"],"태연/taeyeon","써니/sunny","티파니/tiffany","효연/hyoyeon","유리/yuri","수영/sooyoung","윤아/yoona","서현/seohyun"],
+["스테이씨",["stayc"],"수민/sumin","시은/sieun","아이사/isa","세은/seeun","윤/yoon","재이/j"],
+["키스오브라이프",["kissoflife"],"쥴리/julie","나띠/natty","벨/belle","하늘/haneul"],
+["엔믹스",["nmixx"],"설윤/sullyoon","릴리/lily","해원/haewon","배이/bae","지우/jiwoo"],
+["베이비몬스터",["babymonster"],"루카/ruka","파리타/pharita","아사/asa","라미/rami","로라/rora","치키타/chiquita","아현/ahyeon"],
+["아일릿",["illit"],"윤아/yunah","민주/minju","모카/moka","원희/wonhee","이로하/iroha"],
+["프로미스나인",["fromis9","프나"],"이새롬/leesaerom","송하영/songhayoung","장규리/jangkyuri","박지원/parkjiwon","노지선/rohjisun","이서연/leeseoyeon","이나경/leenakyung","백지헌/baekjiheon"],
+["카라",["kara"],"박규리/parkgyuri","한승연/hanseungyeon","니콜/nicole","강지영/kangjiyoung","허영지/heoyoungji"],
+["투애니원",["2ne1","2NE1"],"씨엘/cl","박봄/parkbom","산다라박/sandarapark","공민지/minzy"],
+["원더걸스",["wondergirls"],"선예/sunye","소희/sohee","예은/yeeun","유빈/yubin","혜림/hyelim"],
+["방탄소년단",["bts","방탄"],"RM/알엠","진/jin","슈가/suga","제이홉/jhope","지민/jimin","뷔/v","정국/jungkook"],
+["엑소",["exo"],"시우민/xiumin","수호/suho","백현/baekhyun","카이/kai","첸/chen","찬열/chanyeol","디오/do","세훈/sehun","레이/lay"],
+["세븐틴",["seventeen","svt"],"에스쿱스/scoups","정한/jeonghan","조슈아/joshua","준/jun","호시/hoshi","원우/wonwoo","우지/woozi","디에잇/the8","민규/mingyu","도겸/dk","승관/seungkwan","버논/vernon","디노/dino"],
+["스트레이키즈",["straykids","스키즈"],"방찬/bangchan","리노/leeknow","창빈/changbin","현진/hyunjin","한/han","필릭스/felix","승민/seungmin","아이엔/in"],
+["빅뱅",["bigbang"],"지드래곤/gdragon","탑/top","태양/taeyang","대성/daesung"],
+["샤이니",["shinee"],"온유/onew","종현/jonghyun","키/key","민호/minho","태민/taemin"],
+["투모로우바이투게더",["txt","투바투"],"수빈/soobin","연준/yeonjun","범규/beomgyu","태현/taehyun","휴닝카이/hueningkai"],
+["엔하이픈",["enhypen"],"정원/jungwon","희승/heeseung","제이/jay","제이크/jake","성훈/sunghoon","선우/sunoo","니키/niki"],
+["몬스타엑스",["monstax"],"셔누/shownu","민혁/minhyuk","기현/kihyun","형원/hyungwon","주헌/joohoney","아이엠/im"],
+["에이티즈",["ateez"],"홍중/hongjoong","성화/seonghwa","윤호/yunho","여상/yeosang","산/san","민기/mingi","우영/wooyoung","종호/jongho"],
+["투어스",["tws"],"신유/shinyu","도훈/dohoon","영재/youngjae","한진/hanjin","지훈/jihoon","경민/kyungmin"],
+["라이즈",["riize"],"쇼타로/shotaro","은석/eunseok","성찬/sungchan","원빈/wonbin","소희/sohee","앤톤/anton"],
+["엔시티",["nct"],"태일/taeil","쟈니/johnny","태용/taeyong","유타/yuta","도영/doyoung","재현/jaehyun","정우/jungwoo","마크/mark","해찬/haechan","런쥔/renjun","제노/jeno","재민/jaemin","천러/chenle","지성/jisung","윈윈/winwin","텐/ten","쿤/kun"],
+["제로베이스원",["제베원","zb1","zerobaseone"],"성한빈/sunghanbin","김지웅/kimjiwoong","김태래/kimtaerae","리키/ricky","김규빈/kimgyuvin","박건욱/parkgunwook","한유진/hanyujin","석매튜/sokmatthew","장하오/zhanghao"],
+["앤팀",["&team","andteam"],"K/케이","후마/fuma","니코/nicholas","의주/euijoo","제이/jo","유마/yuma","하루아/harua","타키/taki","마키/maki"],
+["크래비티",["cravity"],"세림/serim","앨런/allen","정모/jungmo","우빈/woobin","원진/wonjin","민희/minhee","형준/hyeongjun","태영/taeyoung","성민/seongmin"],
+["플레이브",["plave"],"예준/yejun","노아/noah","밤비/bamby","은호/eunho","하민/hamin"],
+["코르티스",["cortis"],"마틴/martin","제임스/james","주훈/juhoon","성현/seonghyeon","건호/keonho"],
+["올데이프로젝트",["올데프","alldayproject"],"애니/annie","타잔/tarzzan","베일리/bailey","우찬/woochan","영서/youngseo"],
+["데이식스",["day6"],"성진/sungjin","영케이/youngk","원필/wonpil","도운/dowoon"],
+["보이넥스트도어",["보넥도","boynextdoor"],"재현/jaehyun","성호/sungho","리우/riwoo","태산/taesan","이한/leehan","운학/woonhak"],
+["슈퍼주니어",["superjunior","슈주"],"이특/leeteuk","희철/heechul","예성/yesung","신동/shindong","은혁/eunhyuk","동해/donghae","시원/siwon","려욱/ryeowook","규현/kyuhyun"],
+["워너원",["wannaone"],"강다니엘/kangdaniel","박지훈/parkjihoon","이대휘/leedaehwi","김재환/kimjaehwan","옹성우/ongseongwu","박우진/parkwoojin","라이관린/laikuanlin","윤지성/yoonjisung","황민현/hwangminhyun","배진영/baejinyoung","하성운/hasungwoon"],
+["동방신기",["tvxq","dbsk"],"유노윤호/윤호/yunho","최강창민/창민/changmin"],
+["비투비",["btob"],"서은광/seoeunkwang","이민혁/leeminhyuk","이창섭/lee changsub","임현식/imhyunsik","프니엘/peniel","육성재/yooksungjae"],
+["뉴이스트",["nuest","nu'est"],"JR/제이알","아론/aron","백호/baekho","민현/minhyun","렌/ren"],
+["키키",["kiiikiii"],"지유/jiyu","이솔/isol","수이/sui","하음/haum","키야/kya"],
+["아이오아이",["ioi"],"전소미/jeonsomi","김세정/kimsejeong","정채연/jungchaeyeon","청하/chungha","최유정/choiyoojung","임나영/imnayoung","김도연/kimdoyeon","주결경/zhoujieqiong","강미나/kangmina","유연정/yooyeonjung","김소혜/kimsohye"],
+["에이오에이",["aoa"],"지민/jimin","초아/choa","유나/yuna","혜정/hyejeong","민아/mina","설현/seolhyun","찬미/chanmi"],
+["아이즈원",["izone","iz*one"],"권은비/kwoneunbi","사쿠라/sakura","강혜원/kanghyewon","최예나/choiyena","이채연/leechaeyeon","김채원/kimchaewon","김민주/kimminju","나코/nako","히토미/hitomi","조유리/joyuri","안유진/anyujin","장원영/jangwonyoung"],
+["이즈나",["izna"],"마이/mai","방지민/bangjimin","코코/koko","유사/yuha","최정은/choijeongeun","윤지윤/yoonjiyoon"],
+["미야오",["meovv"],"가원/gawon","나린/narin","안나/anna","소피/sophie","엘라/ella"],
+["헌트릭스",["huntrix"],"루미/rumi","미라/mira","조이/zoey"],
+["사자보이즈",["sajaboys","사자 보이즈"],"진우/jinu","애비/abby","베이비/baby","로맨스/romance","미스터리/mystery"],
+["하츠투하츠",["hearts2hearts","하투하","h2h"],"지우/jiwoo","카르멘/carmen","유하/yuha","스텔라/stella","주은/juun","에이나/ana","이안/ian","예온/yeon"],
+["에이핑크",["apink"],"초롱/chorong","보미/bomi","은지/eunji","남주/namjoo","하영/hayoung"],
+["여자친구",["gfriend","gfriend"],"소원/sowon","예린/yerin","은하/eunha","유주/yuju","신비/sinb","엄지/umji"],
+["뉴진스",["newjeans"],"민지/minji","하니/hanni","다니엘/danielle","해린/haerin","혜인/hyein"],
+["엔시티 127",["nct127"],"쟈니/johnny","태용/taeyong","유타/yuta","도영/doyoung","재현/jaehyun","정우/jungwoo","마크/mark","해찬/haechan","태일/taeil"],
+["엔시티 드림",["nctdream"],"마크/mark","런쥔/renjun","제노/jeno","해찬/haechan","재민/jaemin","천러/chenle","지성/jisung"],
+["엔시티 위시",["nctwish"],"시온/sion","리쿠/riku","유우시/yushi","재희/jaehee","료/ryo","사쿠야/sakuya"],
+["엔시티 유",["nctu"],"태용/taeyong","텐/ten","윈윈/winwin","쿤/kun","루카스/lucas","마크/mark","해찬/haechan","도영/doyoung","재현/jaehyun","양양/yangyang","샤오쥔/xiaojun","헨드리/hendery","쟈니/johnny","유타/yuta","정우/jungwoo","제노/jeno","런쥔/renjun","재민/jaemin","천러/chenle","지성/jisung"],
+["알파드라이브원",["ald1","알디원","alphadriveone"],"리오/leo","준서/junseo","아르노/arno","건우/geonwoo","상원/sangwon","신룽/xinlong/신룡","안신/anxin","상현/sanghyeon"],
+["에이투오라이트",["a2olite","a2o lite"],"영/young","오아/oa","아윤/ayoon","아이찝/aijing","히메키/himeki","라다/rada","시리/siri","보라/bora","메르시/merci"],
+["앤더블",["and2ble","andable"],"장하오/zhanghao","유승언/yooseungeon","리키/ricky","김규빈/kimgyuvin","한유진/hanyujin"],
+["리센느",["rescene"],"원이/wonyi","미나미/minami","메이/may","리브/liv","제나/jena"],
+["플레어유",["flareu","flare u"],"최립우/립우","강우진/우진"]
+];
+const HIGH=["블랙핑크","트와이스","레드벨벳","소녀시대","아이브","에스파","뉴진스","투애니원","원더걸스","방탄소년단","엑소","세븐틴","스트레이키즈","빅뱅","슈퍼주니어","동방신기","샤이니","엔시티"];
+const MID=["카라","마마무","(여자)아이들","있지","르세라핌","아이오아이","아이즈원","에이오에이","여자친구","에이핑크","키스오브라이프","베이비몬스터","아일릿","엔믹스","워너원","투모로우바이투게더","엔하이픈","에이티즈","몬스타엑스","데이식스","비투비","뉴이스트","엔시티 127","엔시티 드림","제로베이스원","라이즈","플레이브","보이넥스트도어","코르티스","투어스","올데이프로젝트","헌트릭스","사자보이즈"];
+const poolFor=d=>d===0?G.filter(g=>HIGH.includes(g[0])):d===1?G.filter(g=>HIGH.includes(g[0])||MID.includes(g[0])):G;
+const norm=s=>s.toLowerCase().replace(/[\s.\-_]/g,"");
+const $=id=>document.getElementById(id);
+const stage=$("stage"),inp=$("inp");
+let diff=1,items,used,score,lives,combo,fever,feverT,last,spawnT,t0,run,raf;
+
+function start(d){
+  diff=d;
+  (items||[]).forEach(i=>i.el.remove());
+  items=[];used={};score=0;lives=3;combo=0;fever=false;feverT=0;spawnT=0;t0=0;run=true;last=performance.now();
+  $("ov").style.display="none";inp.disabled=false;inp.value="";inp.focus();hud();
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
+}
+function hud(){$("lives").textContent="♥".repeat(lives)+"♡".repeat(3-lives);$("score").textContent=score;$("combo").textContent=combo>1?combo+" COMBO":""}
+function say(t){$("msg").textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$("msg").textContent="",900)}
+function spawn(){
+  const P=poolFor(diff),g=P[Math.random()*P.length|0];
+  const w=stage.clientWidth;
+  const el=document.createElement("div");el.className="card";
+  const u=used[g[0]]||(used[g[0]]=new Set());
+  el.innerHTML=g[0]+"<small></small>";stage.appendChild(el);
+  const it={g,el,y:-30,x:Math.random()*Math.max(10,w-el.offsetWidth-20)+10};
+  items.push(it);label(it);
+}
+function label(it){const n=it.g.length-2,u=used[it.g[0]];it.el.querySelector("small").textContent=((u?u.size:0))+"/"+n}
+function tick(now){
+  if(!run)return;
+  const dt=Math.min(.05,(now-last)/1000);last=now;t0+=dt;
+  if(fever){feverT-=dt;if(feverT<=0){fever=false;stage.classList.remove("fever")}}
+  const speed=(40+t0*1.6)*(fever?.5:1)*[.8,1,1.25][diff];
+  spawnT-=dt;
+  if(spawnT<=0){spawn();spawnT=Math.max(.9,2.6-t0*.02)}
+  const H=stage.clientHeight;
+  for(const it of items.slice()){
+    it.y+=speed*dt;
+    it.el.style.transform=`translate(${it.x}px,${it.y}px)`;
+    if(it.y>H-34){drop(it)}
+  }
+  if(run)raf=requestAnimationFrame(tick);
+}
+function drop(it){
+  remove(it);lives--;combo=0;hud();say("💔 놓쳤다!");
+  if(lives<=0)end();
+}
+function remove(it){items=items.filter(i=>i!==it);it.el.classList.add("pop");setTimeout(()=>it.el.remove(),300)}
+function submit(){
+  const v=norm(inp.value);if(!v||!run)return;inp.value="";
+  const cand=items.filter(it=>it.g.slice(2).some(m=>m.split("/").some(a=>norm(a)===v)))
+    .filter(it=>{const u=used[it.g[0]];const m=it.g.slice(2).find(m=>m.split("/").some(a=>norm(a)===v));return !(u&&u.has(m))})
+    .sort((a,b)=>b.y-a.y);
+  if(!cand.length){combo=0;hud();inp.classList.remove("bad");void inp.offsetWidth;inp.classList.add("bad");return}
+  const it=cand[0];
+  const m=it.g.slice(2).find(m=>m.split("/").some(a=>norm(a)===v));
+  const u=used[it.g[0]]||(used[it.g[0]]=new Set());u.add(m);
+  if(u.size>=it.g.length-2)u.clear();
+  items.filter(x=>x.g===it.g).forEach(label);
+  remove(it);combo++;
+  score+=(10+Math.min(combo,20))*(fever?2:1);
+  if(combo%5===0){fever=true;feverT=6;stage.classList.add("fever");say("🔥 FEVER TIME!")}
+  else say("✨ "+m.split("/")[0]);
+  hud();
+}
+function end(){
+  run=false;items.forEach(i=>i.el.remove());items=[];inp.disabled=true;
+  const best=Math.max(score,+(window.__best||0));window.__best=best;
+  const o=$("ov");o.style.display="flex";
+  o.innerHTML=`<h1>GAME OVER</h1><p>점수 <b style="color:#fff;font-size:24px">${score}</b><br>이번 세션 최고 ${best}</p><div class="dbtns"><button data-d="0">쉬움</button><button data-d="1">보통</button><button data-d="2">어려움</button></div><button id="home" style="background:#4a3b6b">🏠 홈으로</button>`;
+}
+const HOME=$("ov").innerHTML;
+$("ov").addEventListener("click",e=>{if(e.target.id==="home"){$("ov").innerHTML=HOME;return}const d=e.target.dataset.d;if(d!==undefined)start(+d)});
+$("go").onclick=()=>{submit();inp.focus()};
+inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();submit()}});
+</script>
+</body>
+</html>
